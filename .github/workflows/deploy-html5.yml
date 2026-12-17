@@ -50,6 +50,7 @@ jobs:
           haxe compile.hxml
           popd
           haxelib run lime rebuild tools
+          haxelib run lime rebuild cpp -64
           haxelib run lime setup
           haxelib run lime build html5 -v -release -DGITHUB_BUILD
 
