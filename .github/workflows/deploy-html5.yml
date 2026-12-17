@@ -44,6 +44,8 @@ jobs:
 
       - name: Build HTML5
         run: |
+          sudo apt-get update
+          sudo apt-get install -y wayland-protocols libwayland-bin libx11-dev libxext-dev libxi-dev libxinerama-dev libxrandr-dev libgl-dev libgl1-mesa-dev libasound2-dev libpulse-dev
           haxelib run lime rebuild tools
           haxelib run lime rebuild cpp -64
           haxelib run lime setup
