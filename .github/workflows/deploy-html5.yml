@@ -1,0 +1,69 @@
+name: Build and deploy official Funkin HTML5
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout official Funkin source
+        uses: actions/checkout@v4
+        with:
+          repository: FunkinCrew/funkin
+          ref: main
+          submodules: recursive
+
+      - name: Install Haxe
+        uses: funkincrew/ci-haxe@v3.2.7
+        with:
+          haxe-version: 4.3.7
+
+      - name: Install dependencies
+        run: |
+          haxelib fixrepo --global || true
+          haxelib --debug --never --global install haxelib 4.1.0
+          haxelib --debug --global set haxelib 4.1.0
+          haxelib --global remove hmm || true
+          rm -rf .haxelib
+          haxelib --debug --never --global git haxelib https://github.com/FunkinCrew/haxelib.git funkin-patches --skip-dependencies
+          haxelib --debug --never --global git hmm https://github.com/FunkinCrew/hmm funkin-patches
+          haxelib --debug --never newrepo
+          haxelib --global run hmm install -q
+
+      - name: Build HTML5
+        run: |
+          haxelib run lime setup
+          haxelib run lime build html5 -v -release -DGITHUB_BUILD
+
+      - name: Configure Pages artifact
+        run: |
+          cp -f export/release/html5/bin/index.html export/release/html5/bin/index.html.tmp
+          mv export/release/html5/bin/index.html.tmp export/release/html5/bin/index.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: export/release/html5/bin
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
